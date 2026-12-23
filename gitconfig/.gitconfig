@@ -27,10 +27,6 @@
 
 [difftool "vscode"]
 	cmd = code --wait --diff $LOCAL $REMOTE
-
-[credential]
-  	helper = store
-
 [rebase]
   	autosquash = true
 	autostash = true
@@ -51,3 +47,9 @@
 	cookiefile = abc
 [branch "master"]
 	github-pr-owner-number = none
+[credential "https://github.com"]
+	helper = 
+	helper = !/usr/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+	helper = 
+	helper = !/usr/bin/gh auth git-credential

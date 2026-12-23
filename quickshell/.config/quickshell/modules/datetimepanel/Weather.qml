@@ -70,12 +70,30 @@ Rectangle {
     property int weatherCode: -1
     property string condition: "Loading…"
     property string greeting: weekdayGreeting(new Date())
-    // property real lat: NaN
-    // property real lon: NaN
-    // property string cityLine: "Locating…"
-    property real lat: 39.4697
-    property real lon: -0.3763
-    property string cityLine: "Alboraya, Valencia"
+    property real lat: NaN
+    property real lon: NaN
+    property string cityLine: "Locating…"
+    property bool locationReady: false
+
+    // Untracked {"city", "lat", "lon"} so the repo never says where this machine is.
+    // Without it the location comes from the public IP.
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/weather-location.json"
+        printErrors: false
+        onLoaded: {
+            try {
+                const loc = JSON.parse(text())
+                if (!isFinite(loc.lat) || !isFinite(loc.lon)) throw new Error("lat/lon missing")
+                root.lat = loc.lat
+                root.lon = loc.lon
+                root.cityLine = loc.city || "Unknown location"
+            } catch (e) {
+                console.warn("weather-location.json:", e.message)
+            }
+            root.locationReady = true
+        }
+        onLoadFailed: root.locationReady = true
+    }
 
     // Daily forecast
     property var dailyTimes: []
@@ -195,7 +213,7 @@ Rectangle {
             "?latitude=" + lat + "&longitude=" + lon +
             "&current=temperature_2m,weather_code" +
             "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset" +
-            "&forecast_days=10&temperature_unit=celsius&timezone=Europe/Madrid'"]
+            "&forecast_days=10&temperature_unit=celsius&timezone=auto'"]
         meteoProc.running = true
     }
 
@@ -478,7 +496,7 @@ Rectangle {
     Timer {
         interval: 600000
         repeat: true
-        running: root.active
+        running: root.active && root.locationReady
         triggeredOnStart: true
         onTriggered: root.refresh()
     }
